@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Funding Clock — Blockchain Perpetuals Funding Calculator</title>
+<meta name="description" content="The Funding Clock: a Blockchain perpetual futures funding calculator — funding paid or collected every 8 hours, annualized carry, trading fees, and the break-even price move. Demo, not financial advice.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<meta name="theme-color" content="#131712">
+<style>
+  :root{
+    --bg:#131712; --bg2:#1a2018; --surface:#21281f; --surface2:#2a3327;
+    --ink:#f2efe4; --muted:#b9bfa5; --accent:#c9d17a; --accent2:#e6e9b8;
+    --gold:#d9b166; --line:#46523f; --bad:#e07a5f; --danger:#e0523d; --good:#9ec97f; --warn:#e8c15a;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--ink); font-family:Georgia,'Times New Roman',serif; line-height:1.5;
+    background-image:radial-gradient(ellipse at 50% -10%, #39462f 0%, var(--bg) 55%);}
+  .wrap{max-width:880px; margin:0 auto; padding:28px 18px 60px;}
+  header{text-align:center; padding:26px 10px 8px; border-bottom:3px double var(--gold); margin-bottom:8px;}
+  .kicker{letter-spacing:.35em; text-transform:uppercase; font-size:11px; color:var(--accent2);}
+  h1{font-size:clamp(30px,7vw,50px); font-weight:700; letter-spacing:.02em; margin:8px 0 4px;}
+  h1 em{color:var(--accent); font-style:italic;}
+  .sub{font-style:italic; color:var(--muted); font-size:clamp(14px,2.6vw,17px); max-width:680px; margin:6px auto 14px;}
+  .demo-tag{display:inline-block; border:1px solid var(--gold); color:var(--gold); padding:2px 12px; font-size:11px; letter-spacing:.25em; text-transform:uppercase; border-radius:2px;}
+  h2{font-size:20px; color:var(--accent2); letter-spacing:.06em; margin:0 0 12px; text-transform:uppercase; font-weight:600;}
+  .card{background:linear-gradient(180deg,var(--surface2),var(--surface)); border:1px solid var(--line); border-top:3px solid var(--gold); padding:20px; margin:18px 0; box-shadow:0 10px 30px rgba(0,0,0,.45);}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:14px 20px;}
+  @media(max-width:620px){.grid{grid-template-columns:1fr;}}
+  label{display:block; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:5px;}
+  input,select{width:100%; background:#0b0e0a; border:1px solid var(--line); color:var(--ink); padding:10px 12px; font-family:Georgia,serif; font-size:17px; border-radius:2px;}
+  input:focus,select:focus{outline:1px solid var(--accent); border-color:var(--accent);}
+  .hint{font-size:12px; color:var(--muted); font-style:italic; margin-top:4px;}
+  .seal-wrap{text-align:center; padding:10px 0 2px;}
+  .seal{display:inline-block; border:3px double currentColor; border-radius:50%; width:172px; height:172px; transform:rotate(-7deg); padding:34px 12px 0; font-weight:700; letter-spacing:.06em; text-transform:uppercase; font-size:17px; line-height:1.25;}
+  .seal small{display:block; font-size:10px; letter-spacing:.18em; margin-top:6px; font-weight:400;}
+  .seal.good{color:var(--good);} .seal.bad{color:var(--danger);} .seal.warn{color:var(--warn);}
+  .big{text-align:center; margin:14px 0 4px;}
+  .big .num{font-size:clamp(32px,8vw,52px); color:var(--accent2); font-weight:700;}
+  .big .lbl{font-size:12px; letter-spacing:.25em; text-transform:uppercase; color:var(--muted);}
+  .vs{text-align:center; color:var(--muted); font-style:italic; margin-bottom:6px;}
+  table{width:100%; border-collapse:collapse; font-size:15px;}
+  th,td{padding:9px 8px; border-bottom:1px solid var(--line); text-align:right;}
+  th:first-child,td:first-child{text-align:left;}
+  th{color:var(--muted); font-size:11px; letter-spacing:.15em; text-transform:uppercase; font-weight:400;}
+  tr.hot td{color:var(--danger); font-weight:700;}
+  tr.pay td{color:var(--good);}
+  .rows div{display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px dotted var(--line); font-size:15px; gap:12px;}
+  .rows div span:last-child{font-weight:700; white-space:nowrap;}
+  .solver{background:#0b0e0a; border:1px dashed var(--gold); padding:16px; text-align:center; margin-top:14px;}
+  .solver .num{font-size:30px; color:var(--accent2); font-weight:700;}
+  .note{font-size:13.5px; color:var(--muted); font-style:italic;}
+  .btns{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;}
+  button{background:var(--gold); color:#131712; border:none; padding:11px 18px; font-family:Georgia,serif; font-size:14px; letter-spacing:.1em; text-transform:uppercase; cursor:pointer; border-radius:2px; font-weight:700;}
+  button.ghost{background:transparent; color:var(--accent2); border:1px solid var(--gold);}
+  button:hover{filter:brightness(1.12);}
+  .presets{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+  .presets button{font-size:12px; padding:8px 12px;}
+  footer{margin-top:30px; border-top:3px double var(--gold); padding-top:14px; font-size:12.5px; color:var(--muted); text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">The Bull Brew · Crypto Finance Series</div>
+    <h1>The Funding <em>Clock</em></h1>
+    <p class="sub">Blockchain perpetuals, read plainly — what a long or a short pays, or collects, every eight hours, what that carry costs over the hold, and the price move needed just to break even.</p>
+    <span class="demo-tag">Demo · Sample Data · Not Financial Advice</span>
+  </header>
+
+  <div class="card">
+    <h2>The Position &amp; The Rate</h2>
+    <div class="presets">
+      <button type="button" class="ghost" data-preset="sample">Sample long</button>
+      <button type="button" class="ghost" data-preset="paid">Paid to short</button>
+      <button type="button" class="ghost" data-preset="hot">Crowded trade</button>
+    </div>
+    <div class="grid">
+      <div><label>Side</label><select id="side"><option value="long" selected>Long</option><option value="short">Short</option></select><div class="hint">When the funding rate is positive, longs pay shorts. When it is negative, shorts pay longs.</div></div>
+      <div><label>Position size — notional (USD)</label><input id="notional" type="number" min="0" step="any" value="10000"><div class="hint">The full notional the funding is charged on — margin posted is not the base, notional is.</div></div>
+      <div><label>Funding rate per 8 hours (%)</label><input id="ratePct" type="number" step="any" value="0.03"><div class="hint">Sample figure. 0.01% per 8h is a common baseline; crowded trades print far higher. Negative is allowed.</div></div>
+      <div><label>Hold (days)</label><input id="days" type="number" min="0" step="any" value="30"><div class="hint">Funding is charged three times a day, every day, weekends included. The clock never sleeps.</div></div>
+      <div><label>Trading fee per side (%)</label><input id="feePct" type="number" min="0" step="any" value="0.05"><div class="hint">Open plus close — charged on notional both times.</div></div>
+      <div><label>Margin posted (USD, optional context)</label><input id="margin" type="number" min="0" step="any" value="2000"><div class="hint">Used only to show carry as a share of the cash you actually put down.</div></div>
+    </div>
+    <div class="btns">
+      <button id="saveBtn" class="ghost" type="button">Save my numbers</button>
+      <button id="copyBtn" type="button">Copy the reading</button>
+    </div>
+    <p class="note" style="margin-top:12px;">All figures are user-entered or clearly-labeled samples. No wallet connects, no exchange is read, and no position is opened — enter the funding rate your venue is actually printing.</p>
+  </div>
+
+  <div class="card">
+    <h2>The Clock Reading</h2>
+    <div class="seal-wrap"><div class="seal warn" id="seal">—<small>The Funding Clock</small></div></div>
+    <div class="big"><div class="num" id="totalNum">—</div><div class="lbl">Total funding over the hold</div></div>
+    <p class="vs" id="vsLine"></p>
+    <div class="rows">
+      <div><span>Funding per 8-hour tick</span><span id="rTick">—</span></div>
+      <div><span>Funding per day (3 ticks)</span><span id="rDay">—</span></div>
+      <div><span>Annualized funding rate</span><span id="rAnnual">—</span></div>
+      <div><span>Trading fees (open + close)</span><span id="rFees">—</span></div>
+      <div><span>All-in carry cost (funding paid + fees)</span><span id="rAllIn">—</span></div>
+      <div><span>Carry as a share of margin posted</span><span id="rMargin">—</span></div>
+    </div>
+    <div class="solver">
+      <div style="font-size:11px; letter-spacing:.25em; text-transform:uppercase; color:var(--muted);">The price move needed just to break even</div>
+      <div class="num" id="solverNum">—</div>
+      <div class="note" id="solverNote"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>The Funding Sweep — Same Position, Different Weather</h2>
+    <table>
+      <tr><th>Rate per 8h</th><th>Annualized</th><th>Per day</th><th>Total over hold</th><th>Reading</th></tr>
+      <tbody id="sweepBody"></tbody>
+    </table>
+    <p class="note" style="margin-top:10px;">Funding is not fixed. It resets every interval with the crowd — a rate that looks harmless on entry can triple when a trade gets crowded, and flip sign when the crowd leaves. This sweep prices the same hold at other weathers before the weather changes.</p>
+  </div>
+
+  <div class="card">
+    <h2>How the clock works</h2>
+    <p class="note" style="font-style:normal; color:var(--ink); font-size:14.5px;">
+      A perpetual future has no expiry, so the venue keeps its price near spot with funding: every eight hours one
+      side pays the other. The payment is notional times the funding rate — leverage does not change the rate, it
+      changes the notional the rate is charged on, which is why a modest-looking 0.03% becomes 32.9% a year. This
+      clock multiplies the tick by three ticks a day across your hold, adds the open and close trading fees, and
+      solves the break-even move: the percentage the price must travel in your favour before the position has
+      earned a single dollar. If funding pays you, the clock says so plainly and the break-even falls to the fees
+      alone. No road here is recommended — the clock shows what time costs, and the holding, like the paying, is yours.
+    </p>
+  </div>
+
+  <footer>
+    Demo calculator with sample and user-entered figures only. No wallet connects, no exchange account is read, no keys, no funds move, and no position is opened or endorsed here. Funding rates change every interval and can flip sign; liquidation risk, slippage, and venue risk are real and are not modelled here. Testnet / demo mode only. Not financial advice.
+  </footer>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const FIELDS = ["side","notional","ratePct","days","feePct","margin"];
+const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : 0; };
+const money = v => (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits:2});
+const pct = (v,d) => v.toLocaleString("en-US",{maximumFractionDigits:(d===undefined?2:d)}) + "%";
+const signedMoney = v => (v >= 0 ? "pays " : "collects ") + money(Math.abs(v));
+
+function standing(annual, paying){
+  if (!paying) return ["FUNDING PAYS YOU", "good"];
+  if (annual < 10) return ["LIGHT CARRY", "good"];
+  if (annual < 50) return ["EXPENSIVE CARRY", "warn"];
+  return ["BLEEDING", "bad"];
+}
+
+function calc(){
+  const side = $("side").value === "short" ? "short" : "long";
+  const notional = Math.max(0, num("notional"));
+  const rate = num("ratePct") / 100;
+  const days = Math.max(0, num("days"));
+  const fee = Math.max(0, num("feePct")) / 100;
+  const margin = Math.max(0, num("margin"));
+
+  // Signed from the holder's perspective: positive = you pay.
+  const direction = (side === "long") ? 1 : -1;
+  const signedRate = rate * direction; // if rate>0, long pays (+), short collects (-)
+  const ticks = Math.round(days * 3);
+  const perTick = notional * signedRate;
+  const perDay = perTick * 3;
+  const totalFunding = perTick * ticks;
+  const annualSigned = signedRate * 3 * 365 * 100;
+  const annualAbs = Math.abs(rate) * 3 * 365 * 100;
+  const fees = notional * fee * 2;
+  const fundingPaid = Math.max(0, totalFunding);
+  const allIn = fundingPaid + fees;
+  const breakEvenPct = notional > 0 ? allIn / notional * 100 : 0;
+  const marginShare = margin > 0 ? allIn / margin * 100 : 0;
+  const paying = totalFunding > 0;
+
+  const [seal, cls] = standing(annualAbs, paying);
+  const s = $("seal");
+  s.className = "seal " + cls;
+  s.innerHTML = seal + "<small>The Funding Clock</small>";
+
+  $("totalNum").textContent = money(totalFunding);
+  $("vsLine").textContent = "A " + side + " of " + money(notional) + " at " + pct(num("ratePct"),3) + " per 8 hours " +
+    (paying ? "pays" : "collects") + " " + money(Math.abs(perTick)) + " a tick, " + ticks + " ticks over " + days + " days — " +
+    money(Math.abs(totalFunding)) + " of funding " + (paying ? "out" : "in") + ", before price moves a cent.";
+  $("rTick").textContent = (perTick >= 0 ? "You pay " : "You collect ") + money(Math.abs(perTick));
+  $("rDay").textContent = (perDay >= 0 ? "You pay " : "You collect ") + money(Math.abs(perDay));
+  $("rAnnual").textContent = pct(annualSigned,1) + " a year at this rate";
+  $("rFees").textContent = money(fees);
+  $("rAllIn").textContent = money(allIn) + (totalFunding < 0 ? "  (funding collected offsets this)" : "");
+  $("rMargin").textContent = margin > 0 ? pct(marginShare,1) + " of " + money(margin) + " posted" : "—";
+
+  $("solverNum").textContent = pct(breakEvenPct) + " in your favour";
+  $("solverNote").textContent = totalFunding < 0
+    ? "Funding pays you " + money(Math.abs(totalFunding)) + " over the hold, which more than covers the " + money(fees) + " in fees — on carry alone you start ahead. Price and liquidation risk still decide the trade; the clock only prices the carry."
+    : "Price must move " + pct(breakEvenPct) + " the right way — " + money(allIn) + " on this notional — before funding and fees are covered and the position earns its first dollar. A move smaller than that is a loss wearing a green candle.";
+
+  const sweepRates = [-0.05, -0.01, 0.01, 0.03, 0.075, 0.15];
+  $("sweepBody").innerHTML = sweepRates.map(rp => {
+    const sr = (rp/100) * direction;
+    const tot = notional * sr * ticks;
+    const ann = sr * 3 * 365 * 100;
+    const day = notional * sr * 3;
+    const cur = Math.abs(rp - num("ratePct")) < 1e-9;
+    const label = tot <= 0 ? "Collects" : (Math.abs(ann) < 10 ? "Light" : (Math.abs(ann) < 50 ? "Expensive" : "Bleeding"));
+    return "<tr class=\"" + (cur ? "hot" : (tot < 0 ? "pay" : "")) + "\"><td>" + pct(rp,3) + (cur ? " ← yours" : "") + "</td><td>" + pct(ann,1) + "</td><td>" + money(day) + "</td><td>" + money(tot) + "</td><td>" + label + "</td></tr>";
+  }).join("");
+
+  return { seal, totalFunding, allIn, breakEvenPct, annualSigned };
+}
+
+const PRESETS = {
+  sample: { side:"long", notional:10000, ratePct:0.03, days:30, feePct:0.05, margin:2000 },
+  paid:   { side:"short", notional:10000, ratePct:0.04, days:30, feePct:0.05, margin:2000 },
+  hot:    { side:"long", notional:25000, ratePct:0.12, days:14, feePct:0.05, margin:2500 }
+};
+document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => {
+  const p = PRESETS[b.getAttribute("data-preset")];
+  FIELDS.forEach(id => { if (p[id] !== undefined) $(id).value = p[id]; });
+  run();
+}));
+
+let last = null;
+function run(){ last = calc(); }
+FIELDS.forEach(id => { if ($(id)) $(id).addEventListener("input", run); });
+$("side").addEventListener("change", run);
+$("saveBtn").addEventListener("click", () => {
+  const data = {}; FIELDS.forEach(id => data[id] = $(id).value);
+  try { localStorage.setItem("crypto-funding-clock", JSON.stringify(data)); } catch(e) {}
+  $("saveBtn").textContent = "Saved ✓"; setTimeout(() => $("saveBtn").textContent = "Save my numbers", 1500);
+});
+$("copyBtn").addEventListener("click", () => {
+  if (!last) return;
+  const txt = "The Funding Clock — Blockchain perpetuals funding: total funding " + money(last.totalFunding) + " over the hold, all-in carry " + money(last.allIn) + ", break-even move " + pct(last.breakEvenPct) + ", seal: " + last.seal + ". (Demo calculator — not financial advice.)";
+  if (navigator.clipboard) navigator.clipboard.writeText(txt);
+  $("copyBtn").textContent = "Copied ✓"; setTimeout(() => $("copyBtn").textContent = "Copy the reading", 1500);
+});
+try {
+  const saved = JSON.parse(localStorage.getItem("crypto-funding-clock") || "null");
+  if (saved) FIELDS.forEach(id => { if (saved[id] !== undefined && $(id)) $(id).value = saved[id]; });
+} catch(e) {}
+run();
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>
